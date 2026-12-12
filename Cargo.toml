@@ -1,0 +1,33 @@
+[package]
+name = "minishinoa"
+version = "0.1.0"
+edition = "2024"
+authors = ["Denis Bulankin"]
+description = "Lightweight Windows System Overlay"
+license = "MIT"
+repository = "https://github.com/fl3xice/minishinoa"
+
+[dependencies]
+fontdue = "0.9.5"
+tiny-skia = { version = "0.12", features = ["png-format"] }
+wgpu = "31.0.1"
+windows = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_System_Performance",
+    "Win32_System_SystemInformation",
+    "Win32_UI_WindowsAndMessaging",
+] }
+winit = "0.30.13"
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[package.metadata.winresource]
+ProductName = "MiniShinoa"
+FileDescription = "MiniShinoa Overlay"
+CompanyName = "MiniShinoa Contributors"
+LegalCopyright = "Copyright © 2026 Denis Bulankin"
+OriginalFilename = "minishinoa.exe"
+
+[profile.dev.package.tiny-skia]
+opt-level = 3

@@ -1,0 +1,43 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check release version
+        run: |
+          $package = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages[0]
+          if ($env:GITHUB_REF_NAME -cne "v$($package.version)" -or $env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Expected a stable tag matching Cargo.toml (v$($package.version))"
+          }
+
+      - name: Test and build
+        run: |
+          cargo test --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release --target x86_64-pc-windows-msvc
+
+      - name: Package Windows x64
+        run: |
+          $archive = "MiniShinoa-$env:GITHUB_REF_NAME-windows-x64.zip"
+          Compress-Archive -LiteralPath target/x86_64-pc-windows-msvc/release/minishinoa.exe, LICENSE, assets/OFL.txt -DestinationPath $archive
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content "$archive.sha256" -Encoding ascii
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $archive = "MiniShinoa-$env:GITHUB_REF_NAME-windows-x64.zip"
+          gh release create "$env:GITHUB_REF_NAME" $archive "$archive.sha256" --verify-tag --generate-notes --title "MiniShinoa $env:GITHUB_REF_NAME"
